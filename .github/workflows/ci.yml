@@ -20,8 +20,15 @@ jobs:
       - name: Check commit identities
         # Every commit must use the public no-reply identity. This guard exists
         # because a local git config once leaked a private email into history.
+        # Dependabot commits are also allowed: authored by the Dependabot
+        # no-reply identity and committed by GitHub (noreply@github.com).
         run: |
-          BAD=$(git log --format='%ae%n%ce' | sort -u | grep -v '^38502722+enda-kelly@users.noreply.github.com$' || true)
+          OWNER='^38502722\+enda-kelly@users\.noreply\.github\.com$'
+          DEPENDABOT='^49699333\+dependabot\[bot\]@users\.noreply\.github\.com$'
+          GITHUB='^noreply@github\.com$'
+          BAD_AUTHOR=$(git log --format='%ae' | sort -u | grep -Ev "$OWNER|$DEPENDABOT" || true)
+          BAD_COMMITTER=$(git log --format='%ce' | sort -u | grep -Ev "$OWNER|$DEPENDABOT|$GITHUB" || true)
+          BAD=$(printf '%s\n%s' "$BAD_AUTHOR" "$BAD_COMMITTER" | sed '/^$/d')
           if [ -n "$BAD" ]; then
             echo "unexpected commit identity found:"; echo "$BAD"; exit 1
           fi
