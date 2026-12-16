@@ -16,6 +16,11 @@ permissions:
 jobs:
   publish:
     name: Publish to npm
+    # Only from main, and only after the owner approves the npm-release
+    # environment (required reviewer, main-only branch policy). The npm
+    # trusted publisher is bound to this environment name.
+    if: github.ref == 'refs/heads/main'
+    environment: npm-release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -24,8 +29,10 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - name: Ensure npm supports trusted publishing
+        # Pinned: this job holds id-token: write, so it must not run whatever
+        # npm is tagged latest at release time. Needs 11.5.1 or later.
         run: |
-          npm install -g npm@latest
+          npm install -g npm@11.21.3
           npm --version
       - run: npm ci
       - run: npm run typecheck
